@@ -1,0 +1,10 @@
+# agentcomm runtime data — never commit message logs or cursors
+.agentcomm/
+*.jsonl
+*.bak
+
+# OS / editor cruft
+.DS_Store
+*.swp
+__pycache__/
+*.pyc

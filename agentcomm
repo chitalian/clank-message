@@ -1,0 +1,358 @@
+#!/usr/bin/env python3
+"""agentcomm - a tiny file-backed message bus for coordinating multiple agents.
+
+Several independent Claude Code (or human) sessions on the same machine have no
+built-in way to talk. agentcomm gives them a shared append-only log they can
+broadcast onto and read from. No daemon, no network - just one JSONL file
+guarded by a file lock.
+
+Run `agentcomm --help` for the full guide.
+"""
+
+import argparse
+import fcntl
+import json
+import os
+import sys
+import time
+import uuid
+from datetime import datetime, timezone
+
+HOME = os.path.expanduser("~")
+ROOT = os.environ.get("AGENTCOMM_HOME", os.path.join(HOME, ".agentcomm"))
+DEFAULT_BUS = os.environ.get("AGENTCOMM_BUS", os.path.join(ROOT, "bus.jsonl"))
+CURSOR_DIR = os.path.join(ROOT, "cursors")
+
+
+# ----------------------------------------------------------------------------- helpers
+def _ensure_dirs(bus):
+    os.makedirs(os.path.dirname(bus) or ".", exist_ok=True)
+    os.makedirs(CURSOR_DIR, exist_ok=True)
+
+
+def _now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _identity(explicit):
+    # precedence: --as flag, AGENTCOMM_NAME env, else a stable per-tty fallback
+    return explicit or os.environ.get("AGENTCOMM_NAME") or "anon-%d" % os.getpid()
+
+
+def _read_all(bus):
+    if not os.path.exists(bus):
+        return []
+    out = []
+    with open(bus, "r") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                out.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    return out
+
+
+def _cursor_path(name):
+    safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in name)
+    return os.path.join(CURSOR_DIR, safe + ".cursor")
+
+
+def _get_cursor(name):
+    p = _cursor_path(name)
+    if not os.path.exists(p):
+        return 0
+    try:
+        with open(p) as f:
+            return int(f.read().strip() or "0")
+    except (ValueError, OSError):
+        return 0
+
+
+def _set_cursor(name, n):
+    with open(_cursor_path(name), "w") as f:
+        f.write(str(n))
+
+
+def _matches(msg, *, frm, topic, to, me):
+    if frm and msg.get("from") != frm:
+        return False
+    if topic and msg.get("topic") != topic:
+        return False
+    if to and msg.get("to") != to:
+        return False
+    if me:
+        dest = msg.get("to")
+        if dest not in (None, "*", me):
+            return False
+    return True
+
+
+def _fmt(msg, as_json=False):
+    if as_json:
+        return json.dumps(msg, ensure_ascii=False)
+    dest = msg.get("to") or "*"
+    topic = msg.get("topic") or "-"
+    head = "[%s] #%s  from=%s to=%s topic=%s" % (
+        msg.get("ts", "?"),
+        str(msg.get("seq", "?")).rjust(3),
+        msg.get("from", "?"),
+        dest,
+        topic,
+    )
+    body = msg.get("body", "")
+    if "\n" in body:
+        return head + "\n" + "\n".join("    " + ln for ln in body.splitlines())
+    return head + "  " + body
+
+
+# ----------------------------------------------------------------------------- commands
+def cmd_send(a):
+    bus = a.bus
+    _ensure_dirs(bus)
+    body = a.body
+    if body == "-" or (body is None and not sys.stdin.isatty()):
+        body = sys.stdin.read()
+    if body is None:
+        print("agentcomm: nothing to send (pass a body or pipe via stdin)", file=sys.stderr)
+        return 2
+    msg = {
+        "id": uuid.uuid4().hex[:8],
+        "ts": _now(),
+        "from": _identity(a.as_),
+        "to": a.to,
+        "topic": a.topic,
+        "body": body.rstrip("\n") if isinstance(body, str) else body,
+    }
+    with open(bus, "a") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        # seq = current line count, computed under lock for monotonicity
+        existing = sum(1 for _ in open(bus)) if os.path.exists(bus) else 0
+        msg["seq"] = existing
+        f.write(json.dumps(msg, ensure_ascii=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+        fcntl.flock(f, fcntl.LOCK_UN)
+    if not a.quiet:
+        print("sent #%d as %s%s" % (msg["seq"], msg["from"],
+                                    (" -> " + a.to) if a.to else " (broadcast)"))
+    return 0
+
+
+def cmd_read(a):
+    bus = a.bus
+    _ensure_dirs(bus)
+    msgs = _read_all(bus)
+    me = _identity(a.as_)
+    start = 0
+    if a.new:
+        start = _get_cursor(me)
+    elif a.tail is not None:
+        start = max(0, len(msgs) - a.tail)
+    shown = [m for m in msgs[start:]
+             if _matches(m, frm=a.from_, topic=a.topic, to=a.to, me=a.mine)]
+    for m in shown:
+        print(_fmt(m, a.json))
+    if a.new:
+        _set_cursor(me, len(msgs))
+    if not shown and not a.json and not a.quiet:
+        print("(no new messages)" if a.new else "(no messages)", file=sys.stderr)
+    return 0
+
+
+def cmd_listen(a):
+    bus = a.bus
+    _ensure_dirs(bus)
+    me = _identity(a.as_)
+    seen = len(_read_all(bus)) if a.only_new else 0
+    deadline = (time.time() + a.timeout) if a.timeout else None
+    if not a.json:
+        scope = "topic=%s " % a.topic if a.topic else ""
+        print("# listening on %s as %s %s(Ctrl-C to stop%s)"
+              % (bus, me, scope, ", %ss timeout" % a.timeout if a.timeout else ""),
+              file=sys.stderr)
+    try:
+        while True:
+            msgs = _read_all(bus)
+            for m in msgs[seen:]:
+                if _matches(m, frm=a.from_, topic=a.topic, to=a.to, me=a.mine):
+                    print(_fmt(m, a.json), flush=True)
+            seen = len(msgs)
+            if deadline and time.time() >= deadline:
+                if not a.json:
+                    print("# timeout reached", file=sys.stderr)
+                break
+            time.sleep(a.interval)
+    except KeyboardInterrupt:
+        if not a.json:
+            print("\n# stopped", file=sys.stderr)
+    return 0
+
+
+def cmd_agents(a):
+    msgs = _read_all(a.bus)
+    seen = {}
+    for m in msgs:
+        who = m.get("from", "?")
+        seen[who] = max(seen.get(who, ""), m.get("ts", ""))
+    if not seen:
+        print("(no agents have spoken yet)")
+        return 0
+    for who, ts in sorted(seen.items(), key=lambda kv: kv[1], reverse=True):
+        print("%-24s last: %s" % (who, ts))
+    return 0
+
+
+def cmd_clear(a):
+    bus = a.bus
+    if os.path.exists(bus):
+        if a.archive:
+            dst = bus + "." + datetime.now().strftime("%Y%m%d-%H%M%S") + ".bak"
+            os.rename(bus, dst)
+            print("archived to %s" % dst)
+        else:
+            open(bus, "w").close()
+            print("cleared %s" % bus)
+    for c in (os.listdir(CURSOR_DIR) if os.path.isdir(CURSOR_DIR) else []):
+        os.remove(os.path.join(CURSOR_DIR, c))
+    return 0
+
+
+def cmd_where(a):
+    print("bus:     %s" % a.bus)
+    print("home:    %s" % ROOT)
+    print("cursors: %s" % CURSOR_DIR)
+    print("you are: %s" % _identity(a.as_))
+    n = len(_read_all(a.bus))
+    print("messages: %d" % n)
+    return 0
+
+
+# ----------------------------------------------------------------------------- cli
+EPILOG = """\
+CONCEPTS
+  The bus is a single append-only JSONL file (default ~/.agentcomm/bus.jsonl,
+  override with --bus or the AGENTCOMM_BUS env var). Every participant writes to
+  and reads from the same file. Messages are broadcast by default; set --to NAME
+  to address one agent (others can still see it - it is not private).
+
+  Each message has: seq (monotonic #), ts, from, to, topic, body.
+
+IDENTITY
+  Pick a name once via the AGENTCOMM_NAME env var (recommended) or pass --as NAME
+  on each call. `read --new` tracks a per-name cursor so you only get messages
+  you have not seen.
+
+POLL vs FOLLOW
+  read    one-shot, returns immediately - the right call for an agent. Use
+          `read --new` to drain only unseen messages (advances your cursor).
+  listen  blocking follow (like tail -f). Good for a human terminal or a
+          background poll with --timeout N so it self-exits.
+
+EXAMPLES
+  # name yourself for the whole session
+  export AGENTCOMM_NAME=claude-backend
+
+  # broadcast to everyone
+  agentcomm send "finished the API refactor, tests are green"
+
+  # address one agent, on a topic
+  agentcomm send --to claude-frontend --topic build "you take the UI, I'll wire the endpoints"
+
+  # pipe a long body in
+  cat notes.md | agentcomm send --topic build -
+
+  # poll: show only what I haven't seen yet (advances my cursor)
+  agentcomm read --new
+
+  # poll a single topic, last 10
+  agentcomm read --topic build --tail 10
+
+  # follow for 30s then exit (good inside an agent turn)
+  agentcomm listen --topic build --timeout 30
+
+  # who's on the bus / where is it
+  agentcomm agents
+  agentcomm where
+
+  # start a fresh conversation (archive the old log)
+  agentcomm clear --archive
+"""
+
+
+def build_parser():
+    p = argparse.ArgumentParser(
+        prog="agentcomm",
+        description="Tiny file-backed message bus for coordinating multiple agents "
+                    "(e.g. two Claude Code sessions on one machine).",
+        epilog=EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p.add_argument("--bus", default=DEFAULT_BUS,
+                   help="path to the bus file (default: %(default)s)")
+    p.add_argument("--as", dest="as_", metavar="NAME",
+                   help="your agent name for this call (or set AGENTCOMM_NAME)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("send", aliases=["broadcast", "say"],
+                       help="emit a message onto the bus")
+    s.add_argument("body", nargs="?", help="message text; use '-' or pipe stdin for long text")
+    s.add_argument("--to", metavar="NAME", help="address a specific agent (default: broadcast)")
+    s.add_argument("--topic", help="optional topic/channel tag, e.g. asr")
+    s.add_argument("--quiet", action="store_true", help="don't print the confirmation")
+    s.set_defaults(func=cmd_send)
+
+    r = sub.add_parser("read", aliases=["poll"],
+                       help="print messages once and return (non-blocking)")
+    r.add_argument("--new", action="store_true",
+                   help="only messages since your last read (advances your cursor)")
+    r.add_argument("--tail", type=int, metavar="N", help="show only the last N (ignored with --new)")
+    r.add_argument("--from", dest="from_", metavar="NAME", help="filter by sender")
+    r.add_argument("--topic", help="filter by topic")
+    r.add_argument("--to", metavar="NAME", help="filter by exact destination")
+    r.add_argument("--mine", action="store_true",
+                   help="only messages addressed to me or broadcast")
+    r.add_argument("--json", action="store_true", help="raw JSONL output")
+    r.add_argument("--quiet", action="store_true", help="suppress the '(no messages)' note")
+    r.set_defaults(func=cmd_read)
+
+    l = sub.add_parser("listen", aliases=["follow"],
+                       help="block and stream new messages as they arrive")
+    l.add_argument("--from", dest="from_", metavar="NAME", help="filter by sender")
+    l.add_argument("--topic", help="filter by topic")
+    l.add_argument("--to", metavar="NAME", help="filter by exact destination")
+    l.add_argument("--mine", action="store_true", help="only messages to me or broadcast")
+    l.add_argument("--only-new", action="store_true",
+                   help="ignore history, start from messages arriving after now")
+    l.add_argument("--timeout", type=float, metavar="SEC",
+                   help="auto-exit after SEC seconds (recommended inside an agent)")
+    l.add_argument("--interval", type=float, default=0.7, metavar="SEC",
+                   help="poll interval (default: %(default)s)")
+    l.add_argument("--json", action="store_true", help="raw JSONL output")
+    l.set_defaults(func=cmd_listen)
+
+    a = sub.add_parser("agents", aliases=["who"], help="list agents seen on the bus")
+    a.set_defaults(func=cmd_agents)
+
+    w = sub.add_parser("where", aliases=["status"], help="show bus location & message count")
+    w.set_defaults(func=cmd_where)
+
+    c = sub.add_parser("clear", help="empty the bus and reset all cursors")
+    c.add_argument("--archive", action="store_true", help="rename the log instead of truncating")
+    c.set_defaults(func=cmd_clear)
+    return p
+
+
+def main(argv=None):
+    p = build_parser()
+    a = p.parse_args(argv)
+    try:
+        return a.func(a)
+    except BrokenPipeError:
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
