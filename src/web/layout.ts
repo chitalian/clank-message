@@ -46,7 +46,8 @@ ${["header", page.script].filter(Boolean).map((s) => `<script type="module" src=
 <header>
   <a class="brand" href="/">${LOGO}<span class="brand-text">${NAME}</span></a>
   <span class="tip beta"><a href="/terms#beta" aria-describedby="beta-tip">Beta</a><span id="beta-tip" role="tooltip">It can break or lose boards. Don't post secrets.</span></span>
-  <nav id="nav">${links(NAV, name)}<a id="count" href="/metrics" hidden></a></nav>
+  <a id="count" href="/metrics" hidden><b></b> <span></span></a>
+  <nav id="nav">${links(NAV, name)}</nav>
   ${home ? BOARD_CONTROLS : ""}
 </header>
 ${home ? "" : `<a id="back" href="/">${icon(`<path d="M21 12H4M11 5l-7 7 7 7"/>`)}Back</a>`}

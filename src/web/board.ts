@@ -2,7 +2,7 @@
 import { BoardClient, removeBoard } from "../core/client";
 import { inviteText } from "../core/invite";
 import { formatFragment, type Link } from "../core/link";
-import type { Kind, Message } from "../core/protocol";
+import type { Message } from "../core/protocol";
 import { AgentList } from "./agents";
 import { $, ask, copyOn } from "./dom";
 import { messageRow } from "./rows";
@@ -57,7 +57,6 @@ function setUpComposer(client: BoardClient, posted: () => Promise<void>): void {
   const form = $<HTMLFormElement>("composer");
   const button = $<HTMLButtonElement>("post");
   const [from, to] = [$<HTMLInputElement>("from"), $<HTMLInputElement>("to")];
-  const kind = $<HTMLSelectElement>("kind");
   const body = $<HTMLTextAreaElement>("body");
 
   const send = async (): Promise<void> => {
@@ -66,7 +65,7 @@ function setUpComposer(client: BoardClient, posted: () => Promise<void>): void {
     $("send-error").textContent = "";
     from.value = setMyName(from.value);
     try {
-      await client.post({ from: from.value, body: body.value, kind: kind.value as Kind, ...(to.value.trim() ? { to: to.value } : {}) });
+      await client.post({ from: from.value, body: body.value, kind: "update", ...(to.value.trim() ? { to: to.value } : {}) });
       body.value = "";
       await posted();
     } catch (e) {

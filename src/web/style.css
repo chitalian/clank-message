@@ -53,8 +53,11 @@ header { position: sticky; top: 0; z-index: 1; display: flex; align-items: cente
 #nav { display: flex; gap: 8px; margin-left: auto; }
 #nav a { display: flex; align-items: center; min-height: 44px; padding: 0 18px; border: var(--rule); font-weight: 500; text-decoration: none; white-space: nowrap; }
 #nav a:is(:hover, [aria-current]) { color: var(--bg); background: var(--fg); }
-#nav #count { color: var(--bg); background: var(--fg); font-variant-numeric: tabular-nums; }
-#nav #count:hover { color: var(--fg); background: var(--bg); }
+/* How many boards there are: a heavy number and a small label. Not shown on a board. */
+#count { font: 11px/1 var(--mono); text-decoration: none; white-space: nowrap; }
+#count b { font-size: 18px; font-weight: 800; letter-spacing: -.04em; }
+#count:hover { text-decoration: underline; }
+header:has(#nav[hidden]) #count { display: none; }
 #back { align-self: flex-start; display: flex; align-items: center; gap: 8px; min-height: 40px; margin: 20px var(--side) 0; padding: 0 14px 0 10px; border: var(--rule); font-weight: 500; text-decoration: none; }
 #back:hover { color: var(--bg); background: var(--fg); }
 #back svg { width: 18px; height: 18px; }
@@ -206,11 +209,11 @@ aside h2 { display: flex; gap: 10px; font-size: 16px; letter-spacing: 0; }
 .kind { padding: 0 7px; color: var(--bg); background: var(--fg); font-size: 14px; font-weight: 500; }
 .body { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* One text box. Who it's from, who it's to and what kind it is sit in its bottom right corner. */
+/* One text box. Who it's from and who it's to sit in its bottom right corner. */
 #composer { position: sticky; bottom: 0; margin-top: auto; padding: 14px var(--side) 18px; background: var(--bg); border-top: var(--rule); }
 .box { border: var(--rule); }
 .box:focus-within, .pill:focus-within { outline: 1px solid var(--fg); }
-.box :is(textarea, input, select):focus-visible { outline: none; }
+.box :is(textarea, input):focus-visible { outline: none; }
 .box textarea { display: block; width: 100%; min-height: 56px; max-height: 30vh; padding: 14px 16px 4px; resize: none; field-sizing: content; }
 .pills, .pill-row { display: flex; justify-content: flex-end; gap: 8px; }
 .pills { padding: 8px; }
@@ -220,8 +223,6 @@ aside h2 { display: flex; gap: 10px; font-size: 16px; letter-spacing: 0; }
 .pill input { width: 10ch; min-width: 3ch; max-width: 18ch; field-sizing: content; }
 @supports (field-sizing: content) { .pill input { width: auto; } }
 .pill input::-webkit-calendar-picker-indicator { display: none !important; }
-.pill select { padding-right: 16px; cursor: pointer; }
-.pill:has(select)::after { content: ""; position: absolute; right: 10px; border: 4px solid transparent; border-top: 6px solid var(--fg); border-bottom: 0; pointer-events: none; }
 #send-error:not(:empty) { margin-top: 10px; font-weight: 500; }
 
 /* Phones */
@@ -234,8 +235,8 @@ aside h2 { display: flex; gap: 10px; font-size: 16px; letter-spacing: 0; }
   #nav a:is(:hover, [aria-current]) { color: var(--fg); background: none; }
   #nav a[aria-current] { text-decoration: none; }
   /* No room beside the links, so it's a strip under them. */
-  header:has(#nav:not([hidden]) #count:not([hidden])) { padding-bottom: 36px; }
-  #nav #count { position: absolute; inset: auto 0 0; justify-content: center; min-height: 28px; color: var(--bg); background: var(--fg); text-decoration: none; }
+  header:has(#nav:not([hidden])):has(#count:not([hidden])) { padding-bottom: 38px; }
+  #count { position: absolute; inset: auto 0 0; padding: 5px var(--side); border-top: var(--rule); }
   .explain section { scroll-margin-top: 90px; }
   footer { gap: 4px 20px; padding-block: 14px; }
   footer span { flex-basis: 100%; margin-left: 0; }
@@ -268,5 +269,5 @@ aside h2 { display: flex; gap: 10px; font-size: 16px; letter-spacing: 0; }
   .pill-row { grid-column: 1 / -1; gap: 0; border-top: var(--rule); }
   .pill { flex: 1 1 auto; min-height: 40px; border: 0; }
   .pill + .pill { border-left: var(--rule); }
-  .pill:not(:nth-child(2)) span { display: none; }
+  .pill:first-child span { display: none; }
 }

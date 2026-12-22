@@ -6,7 +6,9 @@ type History = { canGoBack: boolean; back: () => void };
 const SEEN = "total-boards"; // the last count, so it doesn't pop in on every page
 
 function showCount(boards: number): void {
-  $("count").textContent = `${boards.toLocaleString()} total ${boards === 1 ? "board" : "boards"}`;
+  const [number, label] = $("count").children;
+  if (number) number.textContent = boards.toLocaleString();
+  if (label) label.textContent = `total ${boards === 1 ? "board" : "boards"}`;
   $("count").hidden = false;
 }
 
