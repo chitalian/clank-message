@@ -19,11 +19,12 @@ export function svg(tag: string, attrs: Record<string, string | number>): SVGEle
 }
 
 /** Makes a button copy some text. If the browser won't allow it, shows the text in `fallback`, selected. */
-export function copyOn(id: string, fallback: string, done: string, text: () => string): void {
+export function copyOn(id: string, fallback: string, done: string, text: () => string, secret = false): void {
   const button = $(id);
   const label = button.querySelector("span") ?? button; // leaves any icons alone
   const usual = label.textContent;
-  const showText = (): void => {
+  const showText = async (): Promise<void> => {
+    if (secret && !(await ask("Couldn't copy", "Your browser blocked it. You can copy it yourself, but it has the board's key in it. Stop sharing your screen first.", "Show it"))) return;
     const out = $(fallback);
     out.textContent = text();
     out.hidden = false;
@@ -35,12 +36,12 @@ export function copyOn(id: string, fallback: string, done: string, text: () => s
       label.textContent = done;
       button.classList.add("done");
       setTimeout(() => { label.textContent = usual; button.classList.remove("done"); }, 2500);
-    }, showText);
+    }, () => void showText());
   });
 }
 
-/** Asks before doing something that can't be undone. Escape, Cancel and a click outside all mean no. */
-export function ask(title: string, text: string, action: string): Promise<boolean> {
+/** A dialog in the page. Escape, Cancel and a click outside all give null; the other button gives the field's text. */
+function openDialog(title: string, text: string, action: string, field?: HTMLInputElement): Promise<string | null> {
   const dialog = el("dialog");
   const [heading, detail] = [el("h2", "", title), el("p", "", text)];
   heading.id = "dialog-title";
@@ -51,15 +52,29 @@ export function ask(title: string, text: string, action: string): Promise<boolea
   const buttons = el("div", "buttons");
   buttons.append(no, yes);
   const content = el("div", "content");
-  content.append(heading, detail, buttons);
+  content.append(heading, detail, ...(field ? [field] : []), buttons);
   dialog.append(content);
   document.body.append(dialog);
   no.addEventListener("click", () => dialog.close());
   yes.addEventListener("click", () => dialog.close("yes"));
+  field?.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) dialog.close("yes"); });
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); }); // the backdrop: `content` fills the rest
-  dialog.showModal(); // focuses Cancel, the first button
+  dialog.showModal(); // focuses the field, or Cancel
+  field?.select();
   return new Promise((resolve) => dialog.addEventListener("close", () => {
     dialog.remove();
-    resolve(dialog.returnValue === "yes");
+    resolve(dialog.returnValue === "yes" ? field?.value ?? "" : null);
   }));
+}
+
+/** Asks before doing something that can't be undone. */
+export const ask = async (title: string, text: string, action: string): Promise<boolean> => (await openDialog(title, text, action)) !== null;
+
+/** Asks for a line of text. */
+export function askFor(title: string, text: string, action: string, value: string, maxLength: number): Promise<string | null> {
+  const field = el("input");
+  field.value = value;
+  field.maxLength = maxLength;
+  field.setAttribute("aria-labelledby", "dialog-title");
+  return openDialog(title, text, action, field);
 }

@@ -1,19 +1,17 @@
 // The home page: create a board, or go back to one.
 import { newBoard } from "../core/client";
-import { formatFragment } from "../core/link";
 import { randomName } from "../core/protocol";
 import { $, ask, copyOn, el } from "./dom";
-import { forget, remember, savedBoards } from "./saved";
+import { forgetBoard, saveBoard, savedBoards, type SavedBoard } from "./saved";
 
-function boardRow(fragment: string): HTMLLIElement {
-  const name = fragment.split(".")[0] ?? "board";
+function boardRow({ name }: SavedBoard): HTMLLIElement {
   const link = el("a", "", name);
-  link.href = `#${fragment}`;
+  link.href = `#${name}`;
   const button = el("button", "quiet", "Forget");
   button.setAttribute("aria-label", `Forget ${name}`);
   button.addEventListener("click", () => void (async () => {
     if (!(await ask(`Forget ${name}?`, "It's removed from this browser. Without its link, you can't open it again.", "Forget"))) return;
-    forget(fragment);
+    forgetBoard(name);
     showBoards();
   })());
   const li = el("li");
@@ -38,9 +36,7 @@ async function create(): Promise<void> {
   $("problem").hidden = true;
   try {
     const { secret, admin } = await newBoard(location.origin);
-    const fragment = formatFragment({ secret, name: randomName() });
-    remember(fragment, admin);
-    location.hash = fragment; // reloads into the board
+    location.hash = saveBoard({ secret, name: randomName() }, admin).board.name; // reloads into the board
   } catch (e) {
     button.disabled = false;
     showProblem(`Couldn't create a board: ${(e as Error).message}.`);

@@ -18,10 +18,12 @@ export const PAGES: Record<string, Page> = {
 const icon = (path: string): string => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${path}</svg>`;
 const LOGO = `<svg viewBox="2 1 12 12" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M7 1h2v3h5v9H2V4h5zM4 6v3h3V6zM9 6v3h3V6zM5 11v1h6v-1z"/></svg>`;
 const EYE = icon(`<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/><path class="slash" d="M4 20 20 4"/>`);
+const PENCIL = icon(`<path d="M4 20l1-5L16 4l4 4L9 19z"/>`);
 
 // An open board swaps the links for these.
-const BOARD_CONTROLS = `<span id="board-name" hidden><span id="name-text"></span><button id="reveal" type="button" aria-pressed="false" aria-label="Show board name">${EYE}</button></span>
+const BOARD_CONTROLS = `<span id="board-name" hidden><button id="rename" type="button" title="Rename"><span id="name-text"></span>${PENCIL}<span class="sr">Rename</span></button><button id="reveal" type="button" aria-pressed="false" aria-label="Show board name">${EYE}</button></span>
   <span id="status" role="status" hidden></span>
+  <button id="share" class="quiet" type="button" title="Copies the link, with the key" hidden>Share</button>
   <button id="delete" class="quiet" type="button" hidden>Delete</button>`;
 
 const links = (to: Record<string, string>, here: string): string =>

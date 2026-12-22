@@ -1,28 +1,36 @@
 // An open board: messages, agents, and the box to post from.
 import { BoardClient, removeBoard } from "../core/client";
 import { inviteText } from "../core/invite";
-import { formatFragment, type Link } from "../core/link";
+import { formatLink, type Link } from "../core/link";
 import type { Message } from "../core/protocol";
 import { AgentList } from "./agents";
-import { $, ask, copyOn } from "./dom";
+import { $, ask, askFor, copyOn } from "./dom";
 import { messageRow } from "./rows";
-import { adminToken, forget, myName, remember, setMyName } from "./saved";
+import { forgetBoard, myName, renameBoard, setMyName, type SavedBoard } from "./saved";
 
 const FIRST_RETRY_MS = 1000;
 const LONGEST_RETRY_MS = 60_000;
 
 const toBottom = (): void => scrollTo(0, document.documentElement.scrollHeight);
 
-/** The name is masked until asked for, in the tab title too. It's only a label: the key is in the address bar. */
-function setUpName(name: string): void {
+/** The name is masked until asked for, in the tab title too. Clicking it renames the board. */
+function setUpName(board: SavedBoard): void {
   const show = (all: boolean): void => {
-    const text = all ? name : `${name.slice(0, 3)}***`;
+    const text = all ? board.name : `${board.name.slice(0, 3)}***`;
     $("name-text").textContent = text;
     document.title = `${text} · Clank Message`;
     $("reveal").setAttribute("aria-pressed", String(all));
     $("reveal").setAttribute("aria-label", all ? "Hide board name" : "Show board name");
   };
-  $("reveal").addEventListener("click", () => show($("reveal").getAttribute("aria-pressed") !== "true"));
+  const shown = (): boolean => $("reveal").getAttribute("aria-pressed") === "true";
+  $("reveal").addEventListener("click", () => show(!shown()));
+  $("rename").addEventListener("click", () => void (async () => {
+    const wanted = await askFor("Rename this board", "Only you see the new name, and anyone you share the link with from now on.", "Rename", board.name, 32);
+    if (wanted === null) return;
+    board.name = renameBoard(board.name, wanted);
+    history.replaceState(null, "", `/#${board.name}`);
+    show(shown());
+  })());
   show(false);
 }
 
@@ -38,14 +46,13 @@ function append(messages: Message[]): void {
   if (messages.length && atEnd) toBottom();
 }
 
-function setUpDelete(link: Link, fragment: string): void {
-  const admin = adminToken(fragment);
-  $("delete").hidden = !admin;
+function setUpDelete(board: SavedBoard): void {
+  $("delete").hidden = !board.admin;
   $("delete").addEventListener("click", () => void (async () => {
     if (!(await ask("Delete this board?", "Its messages are deleted for everyone. This can't be undone.", "Delete"))) return;
     try {
-      await removeBoard(link.server, link.secret, admin);
-      forget(fragment);
+      await removeBoard(location.origin, board.secret, board.admin);
+      forgetBoard(board.name);
       location.hash = "";
     } catch (e) {
       $("status").textContent = `Not deleted: ${(e as Error).message}`;
@@ -89,20 +96,20 @@ function setUpComposer(client: BoardClient, posted: () => Promise<void>): void {
 }
 
 /** Opens the board, or throws if its key is wrong or it's gone. */
-export async function openBoard(link: Link): Promise<void> {
-  const client = await BoardClient.open(link.server, link.secret);
+export async function openBoard(board: SavedBoard): Promise<void> {
+  const client = await BoardClient.open(location.origin, board.secret);
   const first = await client.read(0, true);
-  const fragment = formatFragment(link);
   const agents = new AgentList(client);
+  const link = (): Link => ({ server: location.origin, secret: board.secret, name: board.name });
   let last = first.last;
 
-  remember(fragment);
   $("about").hidden = $("nav").hidden = document.querySelector("footer")!.hidden = true;
-  $("board").hidden = $("status").hidden = $("board-name").hidden = false;
-  setUpName(link.name ?? "board");
-  setUpDelete(link, fragment);
-  copyOn("copy-prompt", "prompt", "Copied", () => inviteText(link));
-  copyOn("add-agent", "prompt", "Prompt copied", () => inviteText(link));
+  $("board").hidden = $("status").hidden = $("board-name").hidden = $("share").hidden = false;
+  setUpName(board);
+  setUpDelete(board);
+  copyOn("share", "prompt", "Copied", () => formatLink(link()), true);
+  copyOn("copy-prompt", "prompt", "Copied", () => inviteText(link()), true);
+  copyOn("add-agent", "prompt", "Prompt copied", () => inviteText(link()), true);
   agents.noticePosts(first.messages);
   append(first.messages);
   if (first.messages.length) toBottom();

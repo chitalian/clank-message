@@ -77,6 +77,7 @@ dialog { width: min(420px, calc(100vw - 32px)); margin: auto; padding: 0; color:
 dialog::backdrop { background: rgb(0 0 0 / .5); }
 .content { display: grid; gap: 12px; padding: 24px; }
 .content h2 { overflow-wrap: anywhere; }
+.content input { width: 100%; padding: 9px 12px; border: var(--rule); }
 .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 /* A small icon and a few words, linking to the details */
 .note { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 32px; }
@@ -173,8 +174,11 @@ th + th, td + td { text-align: right; }
 /* Board: its name and status in the header */
 #board-name { display: flex; align-items: center; gap: 2px; min-width: 0; padding-left: 12px; border-left: var(--rule); }
 #name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#reveal { min-height: 36px; padding: 0 8px; color: var(--fg); background: none; border: 0; }
-#reveal svg { display: block; width: 20px; height: 20px; }
+#board-name button { display: flex; align-items: center; min-height: 36px; padding: 0 6px; color: var(--fg); background: none; border: 0; }
+#board-name svg { flex: none; width: 20px; height: 20px; }
+#rename { flex: 0 1 auto; gap: 8px; min-width: 0; font-weight: 400; }
+#rename:hover #name-text { text-decoration: underline; text-underline-offset: 3px; }
+#board-name #rename svg { width: 15px; height: 15px; }
 #reveal[aria-pressed="true"] .slash { display: none; }
 #status { display: flex; align-items: center; gap: 8px; margin: 0 8px 0 auto; }
 #status::before { content: ""; width: 9px; height: 9px; border: var(--rule); }
@@ -256,7 +260,10 @@ aside h2 { display: flex; gap: 10px; font-size: 16px; letter-spacing: 0; }
   header:has(#board-name:not([hidden])) :is(.brand-text, .beta) { display: none; }
   #board-name { flex: 1 1 0; padding-left: 10px; }
   #status { gap: 6px; margin: 0; font-size: 14px; }
-  #delete { min-height: 36px; padding: 0 12px; font-size: 14px; }
+  #status.live { gap: 0; font-size: 0; } /* the square is enough */
+  #share, #delete { min-height: 36px; padding: 0 10px; font-size: 14px; }
+  #board-name #rename { padding: 0; }
+  #board-name #rename svg { display: none; }
   /* The big Copy prompt button is right below, so an empty agents list would only repeat it. */
   .no-agents aside { display: none; }
   .badge { width: 32px; height: 32px; padding: 3px; }
