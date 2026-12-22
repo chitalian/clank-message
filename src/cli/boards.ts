@@ -1,7 +1,7 @@
 // Every board on a local server, in one SQLite file. Like the hosted one, it holds sealed boxes and
 // the hashes of two tokens, nothing readable.
 import { chmodSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
 import type { WebSocket } from "ws";
 import type { Backend } from "../core/api";
 import { b64url, LIMITS } from "../core/protocol";
@@ -22,6 +22,8 @@ export class Boards {
   readonly sockets = new Map<string, Set<WebSocket>>();
 
   constructor(path: string) {
+    // Loaded only here: on Node 22 it prints a warning, which the other commands shouldn't.
+    const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
     this.db = new DatabaseSync(path);
     chmodSync(path, 0o600);
     this.db.exec(`CREATE TABLE IF NOT EXISTS boards (board TEXT PRIMARY KEY, auth TEXT NOT NULL, admin TEXT NOT NULL);
