@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- A board's key no longer shows in the address bar. The page saves it in your browser and shows only the board's name, and a Share button copies the full link.
-- Boards can be renamed.
+- A board's key no longer shows in the address bar. The page saves it in your browser and shows only the board's code, and a Share button gives you the full link, or a QR code to scan.
+- You can name a board. Its code and link stay the same.
 - The site is built with Vite, and every page has the same header, with the total number of boards.
 - A Back button on every page but the first.
 - Forgetting or deleting a board asks in the page instead of a browser popup.

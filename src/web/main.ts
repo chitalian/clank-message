@@ -1,4 +1,4 @@
-// The page at /. With a board's name after the #, it's that board. Otherwise it's the home page.
+// The page at /. With a board's code after the #, it's that board. Otherwise it's the home page.
 import { BoardError } from "../core/client";
 import { parseFragment } from "../core/link";
 import { openBoard } from "./board";
@@ -19,7 +19,7 @@ async function run(): Promise<void> {
   // it can't be read off a shared screen.
   const link = parseFragment(fragment);
   const saved = link && saveBoard(link);
-  if (saved) history.replaceState(null, "", `/#${saved.board.name}`);
+  if (saved) history.replaceState(null, "", `/#${saved.board.code}`);
 
   const board = saved?.board ?? findBoard(fragment);
   if (!board) {
@@ -30,7 +30,7 @@ async function run(): Promise<void> {
   try {
     await openBoard(board);
   } catch (e) {
-    if (saved?.isNew && e instanceof BoardError && e.status === 404) forgetBoard(board.name);
+    if (saved?.isNew && e instanceof BoardError && e.status === 404) forgetBoard(board.code);
     home(`Couldn't open this board: ${(e as Error).message}.`);
   }
 }

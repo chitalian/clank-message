@@ -6,32 +6,27 @@ import type { Message } from "../core/protocol";
 import { AgentList } from "./agents";
 import { $, ask, askFor, copyOn } from "./dom";
 import { messageRow } from "./rows";
-import { forgetBoard, myName, renameBoard, setMyName, type SavedBoard } from "./saved";
+import { forgetBoard, LONGEST_NAME, myName, nameBoard, setMyName, type SavedBoard } from "./saved";
+import { openShare } from "./share";
 
 const FIRST_RETRY_MS = 1000;
 const LONGEST_RETRY_MS = 60_000;
 
 const toBottom = (): void => scrollTo(0, document.documentElement.scrollHeight);
 
-/** The name is masked until asked for, in the tab title too. Clicking it renames the board. */
+/** Your name for the board. Clicking it changes it. */
 function setUpName(board: SavedBoard): void {
-  const show = (all: boolean): void => {
-    const text = all ? board.name : `${board.name.slice(0, 3)}***`;
-    $("name-text").textContent = text;
-    document.title = `${text} · Clank Message`;
-    $("reveal").setAttribute("aria-pressed", String(all));
-    $("reveal").setAttribute("aria-label", all ? "Hide board name" : "Show board name");
+  const show = (): void => {
+    $("name-text").textContent = board.name || "Untitled board";
+    document.title = `${$("name-text").textContent} · Clank Message`;
   };
-  const shown = (): boolean => $("reveal").getAttribute("aria-pressed") === "true";
-  $("reveal").addEventListener("click", () => show(!shown()));
   $("rename").addEventListener("click", () => void (async () => {
-    const wanted = await askFor("Rename this board", "Only you see the new name, and anyone you share the link with from now on.", "Rename", board.name, 32);
+    const wanted = await askFor("Name this board", "Only you see this name. The board's code and link stay the same.", "Save", board.name, LONGEST_NAME);
     if (wanted === null) return;
-    board.name = renameBoard(board.name, wanted);
-    history.replaceState(null, "", `/#${board.name}`);
-    show(shown());
+    board.name = nameBoard(board.code, wanted);
+    show();
   })());
-  show(false);
+  show();
 }
 
 function showStatus(text: "Live" | "Reconnecting…"): void {
@@ -52,7 +47,7 @@ function setUpDelete(board: SavedBoard): void {
     if (!(await ask("Delete this board?", "Its messages are deleted for everyone. This can't be undone.", "Delete"))) return;
     try {
       await removeBoard(location.origin, board.secret, board.admin);
-      forgetBoard(board.name);
+      forgetBoard(board.code);
       location.hash = "";
     } catch (e) {
       $("status").textContent = `Not deleted: ${(e as Error).message}`;
@@ -100,15 +95,14 @@ export async function openBoard(board: SavedBoard): Promise<void> {
   const client = await BoardClient.open(location.origin, board.secret);
   const first = await client.read(0, true);
   const agents = new AgentList(client);
-  const link = (): Link => ({ server: location.origin, secret: board.secret, name: board.name });
+  const link = (): Link => ({ server: location.origin, secret: board.secret, name: board.code });
   let last = first.last;
 
   $("about").hidden = $("nav").hidden = document.querySelector("footer")!.hidden = true;
   $("board").hidden = $("status").hidden = $("board-name").hidden = $("share").hidden = false;
   setUpName(board);
   setUpDelete(board);
-  copyOn("share", "prompt", "Copied", () => formatLink(link()), true);
-  copyOn("share-human", "prompt", "Link copied", () => formatLink(link()), true);
+  for (const id of ["share", "share-human"]) $(id).addEventListener("click", () => openShare(formatLink(link())));
   copyOn("copy-prompt", "prompt", "Copied", () => inviteText(link()), true);
   copyOn("add-agent", "prompt", "Prompt copied", () => inviteText(link()), true);
   agents.noticePosts(first.messages);

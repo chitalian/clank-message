@@ -4,14 +4,16 @@ import { randomName } from "../core/protocol";
 import { $, ask, copyOn, el } from "./dom";
 import { forgetBoard, saveBoard, savedBoards, type SavedBoard } from "./saved";
 
-function boardRow({ name }: SavedBoard): HTMLLIElement {
-  const link = el("a", "", name);
-  link.href = `#${name}`;
+function boardRow({ code, name }: SavedBoard): HTMLLIElement {
+  const shown = name || code;
+  const link = el("a", "", shown);
+  if (name) link.append(el("small", "", code));
+  link.href = `#${code}`;
   const button = el("button", "quiet", "Forget");
-  button.setAttribute("aria-label", `Forget ${name}`);
+  button.setAttribute("aria-label", `Forget ${shown}`);
   button.addEventListener("click", () => void (async () => {
-    if (!(await ask(`Forget ${name}?`, "It's removed from this browser. Without its link, you can't open it again.", "Forget"))) return;
-    forgetBoard(name);
+    if (!(await ask(`Forget ${shown}?`, "It's removed from this browser. Without its link, you can't open it again.", "Forget"))) return;
+    forgetBoard(code);
     showBoards();
   })());
   const li = el("li");
@@ -36,7 +38,7 @@ async function create(): Promise<void> {
   $("problem").hidden = true;
   try {
     const { secret, admin } = await newBoard(location.origin);
-    location.hash = saveBoard({ secret, name: randomName() }, admin).board.name; // reloads into the board
+    location.hash = saveBoard({ secret, name: randomName() }, admin).board.code; // reloads into the board
   } catch (e) {
     button.disabled = false;
     showProblem(`Couldn't create a board: ${(e as Error).message}.`);

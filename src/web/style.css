@@ -75,7 +75,10 @@ footer a { display: inline-flex; align-items: center; min-height: 32px; }
 /* Asks before something that can't be undone */
 dialog { width: min(420px, calc(100vw - 32px)); margin: auto; padding: 0; color: var(--fg); background: var(--bg); border: var(--rule); }
 dialog::backdrop { background: rgb(0 0 0 / .5); }
-.content { display: grid; gap: 12px; padding: 24px; }
+.content { position: relative; display: grid; gap: 12px; padding: 24px; }
+.content .close { position: absolute; top: 0; right: 0; min-height: 44px; padding: 0 16px; color: var(--fg); background: none; border: 0; }
+.content > svg { display: block; width: min(260px, 100%); margin: 0 auto; }
+.content pre { font-size: 12px; }
 .content h2 { overflow-wrap: anywhere; }
 .content input { width: 100%; padding: 9px 12px; border: var(--rule); }
 .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
@@ -112,6 +115,7 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 #boards { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 #boards li { display: flex; gap: 8px; }
 #boards a { flex: 1; display: flex; align-items: center; min-width: 0; min-height: 48px; padding: 8px 16px; border: var(--rule); font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
+#boards small { flex: none; margin-left: auto; padding-left: 16px; font: 13px/1 var(--mono); }
 #boards a:hover { color: var(--bg); background: var(--fg); }
 @media (min-width: 768px) {
   .split:not(:has(#local[hidden])) { grid-template-columns: minmax(0, 1fr) 0 minmax(0, 1fr); }
@@ -176,10 +180,9 @@ th + th, td + td { text-align: right; }
 #name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #board-name button { display: flex; align-items: center; min-height: 36px; padding: 0 6px; color: var(--fg); background: none; border: 0; }
 #board-name svg { flex: none; width: 20px; height: 20px; }
-#rename { flex: 0 1 auto; gap: 8px; min-width: 0; font-weight: 400; }
+#rename { flex: 0 1 auto; gap: 8px; min-width: 0; }
 #rename:hover #name-text { text-decoration: underline; text-underline-offset: 3px; }
 #board-name #rename svg { width: 15px; height: 15px; }
-#reveal[aria-pressed="true"] .slash { display: none; }
 #status { display: flex; align-items: center; gap: 8px; margin: 0 8px 0 auto; }
 #status::before { content: ""; width: 9px; height: 9px; border: var(--rule); }
 #status.live::before { background: var(--fg); }
@@ -263,6 +266,10 @@ aside h2 { display: flex; gap: 10px; font-size: 16px; letter-spacing: 0; }
   #board-name { flex: 1 1 0; padding-left: 10px; }
   #status { gap: 6px; margin: 0; font-size: 14px; }
   #status.live { gap: 0; font-size: 0; } /* the square is enough */
+  .buttons { flex-wrap: wrap; }
+  .buttons button { flex: 1 0 auto; }
+  #boards a:has(small) { flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; }
+  #boards small { margin: 0; padding: 0; }
   #share, #delete { min-height: 36px; padding: 0 10px; font-size: 14px; }
   #board-name #rename { padding: 0; }
   #board-name #rename svg { display: none; }

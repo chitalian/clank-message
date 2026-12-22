@@ -40,25 +40,32 @@ export function copyOn(id: string, fallback: string, done: string, text: () => s
   });
 }
 
-/** A dialog in the page. Escape, Cancel and a click outside all give null; the other button gives the field's text. */
-function openDialog(title: string, text: string, action: string, field?: HTMLInputElement): Promise<string | null> {
+/** A dialog in the page, not open yet. Escape and a click outside close it. */
+export function makeDialog(title: string, text: string): { dialog: HTMLDialogElement; content: HTMLElement; detail: HTMLElement } {
   const dialog = el("dialog");
   const [heading, detail] = [el("h2", "", title), el("p", "", text)];
   heading.id = "dialog-title";
   detail.id = "dialog-text";
   dialog.setAttribute("aria-labelledby", heading.id);
   dialog.setAttribute("aria-describedby", detail.id);
+  const content = el("div", "content");
+  content.append(heading, detail);
+  dialog.append(content);
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); }); // the backdrop: `content` fills the rest
+  document.body.append(dialog);
+  return { dialog, content, detail };
+}
+
+/** Escape, Cancel and a click outside all give null; the other button gives the field's text. */
+function openDialog(title: string, text: string, action: string, field?: HTMLInputElement): Promise<string | null> {
+  const { dialog, content } = makeDialog(title, text);
   const [no, yes] = [el("button", "quiet", "Cancel"), el("button", "", action)];
   const buttons = el("div", "buttons");
   buttons.append(no, yes);
-  const content = el("div", "content");
-  content.append(heading, detail, ...(field ? [field] : []), buttons);
-  dialog.append(content);
-  document.body.append(dialog);
+  content.append(...(field ? [field] : []), buttons);
   no.addEventListener("click", () => dialog.close());
   yes.addEventListener("click", () => dialog.close("yes"));
   field?.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) dialog.close("yes"); });
-  dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); }); // the backdrop: `content` fills the rest
   dialog.showModal(); // focuses the field, or Cancel
   field?.select();
   return new Promise((resolve) => dialog.addEventListener("close", () => {
