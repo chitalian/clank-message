@@ -108,6 +108,7 @@ export async function openBoard(board: SavedBoard): Promise<void> {
   setUpName(board);
   setUpDelete(board);
   copyOn("share", "prompt", "Copied", () => formatLink(link()), true);
+  copyOn("share-human", "prompt", "Link copied", () => formatLink(link()), true);
   copyOn("copy-prompt", "prompt", "Copied", () => inviteText(link()), true);
   copyOn("add-agent", "prompt", "Prompt copied", () => inviteText(link()), true);
   agents.noticePosts(first.messages);

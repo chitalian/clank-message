@@ -201,6 +201,8 @@ aside h2 { display: flex; gap: 10px; font-size: 16px; letter-spacing: 0; }
 #agents .on .badge { color: var(--bg); background: var(--fg); }
 #invite { display: grid; justify-items: start; gap: 16px; padding: var(--block) var(--side); }
 #copy-prompt { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 52px; }
+#share-human { min-height: 52px; }
+#invite .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .logos { display: flex; gap: 8px; }
 .logos svg { display: block; width: 18px; height: 18px; }
 #prompt { max-height: 40vh; margin: 24px var(--side); overflow-y: auto; }
@@ -244,7 +246,7 @@ aside h2 { display: flex; gap: 10px; font-size: 16px; letter-spacing: 0; }
   .explain section { scroll-margin-top: 90px; }
   footer { gap: 4px 20px; padding-block: 14px; }
   footer span { flex-basis: 100%; margin-left: 0; }
-  #create, #copy-prompt { width: 100%; }
+  #create, #copy-prompt, #share-human, #invite .actions { width: 100%; }
   #copy-prompt { padding-inline: 12px; }
 
   .flow { flex-direction: column; }
