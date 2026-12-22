@@ -93,7 +93,6 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 .pitch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding: var(--block) var(--side); border-bottom: var(--rule); }
 .pitch h1, .pitch p { flex-basis: 100%; }
 .split { display: grid; border-bottom: var(--rule); }
-.split:has(+ [hidden]), #mine { flex: 1 0 auto; }
 .split section { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: 16px; padding: 28px var(--side); }
 /* "or", with a line on both sides: across on phones, down the middle when they're side by side */
 #or { display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 1; }
@@ -108,10 +107,11 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 #copy-command .check, #copy-command.done .copy { display: none; }
 #copy-command.done .check { display: block; }
 .problem { padding: 12px 16px; border: var(--rule); font-weight: 500; }
-#mine { display: grid; grid-template-rows: auto auto 1fr; gap: 12px; padding: 28px var(--side) 16px; border-bottom: var(--rule); }
+#mine { flex: 1 0 auto; display: grid; grid-template-rows: auto auto 1fr; gap: 12px; padding: 28px var(--side) 16px; border-bottom: var(--rule); }
 .under { align-self: end; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 24px; font-size: 14px; }
 .under [role="tooltip"] { top: auto; bottom: 100%; margin: 0 0 8px; }
 .under [role="tooltip"]::before { inset: auto 0 -10px; }
+#no-boards { display: grid; place-items: center; min-height: 96px; border: 1px dashed var(--fg); }
 #boards { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 #boards li { display: flex; gap: 8px; }
 #boards a { flex: 1; display: flex; align-items: center; min-width: 0; min-height: 48px; padding: 8px 16px; border: var(--rule); font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
