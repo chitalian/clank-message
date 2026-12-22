@@ -277,7 +277,7 @@ for (const kind of ["worker", "serve"] as const) describe(kind, () => {
   if (kind === "worker") it("sends plain HTTP to HTTPS", async () => {
     const r = await fetch(server, { redirect: "manual", headers: { "x-forwarded-proto": "http" } });
     expect(r.status).toBe(301);
-    expect(await r.text()).not.toContain("app.js"); // wrangler dev rewrites the Location back to localhost
+    expect(await r.text()).not.toContain("<script"); // wrangler dev rewrites the Location back to localhost
   });
 
   if (kind === "serve") {

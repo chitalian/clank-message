@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Report a security problem
-    url: https://github.com/chitalian/agent-broadcast/security/advisories/new
+    url: https://github.com/chitalian/clank-message/security/advisories/new
     about: Privately, please. Don't open a public issue.

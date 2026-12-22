@@ -7,5 +7,5 @@
     "noImplicitReturns": true, "noImplicitOverride": true, "noUnusedLocals": true, "noUnusedParameters": true,
     "verbatimModuleSyntax": true, "skipLibCheck": true, "noEmit": true, "isolatedModules": true, "allowImportingTsExtensions": true
   },
-  "include": ["src", "test", "scripts", "vitest.config.ts"], "exclude": ["src/web"]
+  "include": ["src", "test", "scripts", "vitest.config.ts", "vite.config.ts"], "exclude": ["src/web"]
 }

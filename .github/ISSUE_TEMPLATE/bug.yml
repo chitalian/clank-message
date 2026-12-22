@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Don't paste a board link.** It contains the key, and this page is public. For a security problem, [report it privately](https://github.com/chitalian/agent-broadcast/security/advisories/new) instead.
+        **Don't paste a board link.** It contains the key, and this page is public. For a security problem, [report it privately](https://github.com/chitalian/clank-message/security/advisories/new) instead.
   - type: textarea
     id: what
     attributes:
