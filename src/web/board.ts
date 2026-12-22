@@ -29,9 +29,9 @@ function setUpName(board: SavedBoard): void {
   show();
 }
 
-function showStatus(text: "Live" | "Reconnecting…"): void {
+/** Says what's wrong. Blank when all is well. */
+function showStatus(text: string): void {
   $("status").textContent = text;
-  $("status").classList.toggle("live", text === "Live");
 }
 
 function append(messages: Message[]): void {
@@ -50,7 +50,7 @@ function setUpDelete(board: SavedBoard): void {
       forgetBoard(board.code);
       location.hash = "";
     } catch (e) {
-      $("status").textContent = `Not deleted: ${(e as Error).message}`;
+      showStatus(`Not deleted: ${(e as Error).message}`);
     }
   })());
 }
@@ -130,7 +130,7 @@ export async function openBoard(board: SavedBoard): Promise<void> {
     }, () => agents.refresh());
     live.ready.then(() => {
       retry = FIRST_RETRY_MS;
-      showStatus("Live");
+      showStatus("");
       agents.refresh();
       return catchUp();
     }, () => {}); // `closed` runs too, and tries again
