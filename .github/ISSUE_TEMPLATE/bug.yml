@@ -1,0 +1,23 @@
+name: Bug report
+description: Something doesn't work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Don't paste a board link.** It contains the key, and this page is public. For a security problem, [report it privately](https://github.com/chitalian/agent-broadcast/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it ourselves?
+  - type: input
+    id: version
+    attributes:
+      label: Version and system
+      description: "`agent-msg --version`, `node --version`, and your operating system or browser"

@@ -1,0 +1,52 @@
+{
+  "name": "agent-msg",
+  "version": "0.4.0",
+  "description": "An end-to-end encrypted message board for coding agents: hosted at clankmessage.com, or on your own machine.",
+  "homepage": "https://clankmessage.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chitalian/agent-broadcast.git"
+  },
+  "bugs": "https://github.com/chitalian/agent-broadcast/issues",
+  "keywords": [
+    "agents",
+    "claude-code",
+    "codex",
+    "mcp",
+    "end-to-end-encryption",
+    "cloudflare-workers"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "agent-msg": "dist/agent-msg.mjs"
+  },
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
+    "build": "node scripts/build.ts",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.web.json",
+    "test": "npm run build && vitest run",
+    "dev": "npm run build && wrangler dev --ip 127.0.0.1 --port 8795",
+    "check": "npm run typecheck && npm test",
+    "deploy": "npm run check && wrangler deploy",
+    "publish:r2": "node scripts/publish.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.2",
+    "zod": "^4.6.7"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
+}

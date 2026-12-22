@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "clankmessage",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "clankmessage.com", "custom_domain": true }],
+  "preview_urls": false,
+  // Off on purpose: request logs would record board ids and IP addresses.
+  "observability": { "enabled": false },
+  "assets": { "directory": "./dist/public", "not_found_handling": "none", "binding": "ASSETS", "run_worker_first": true },
+  "durable_objects": { "bindings": [{ "name": "BOARDS", "class_name": "Board" }, { "name": "COUNTER", "class_name": "Counter" }] },
+  // The command line tool, by version. scripts/publish.ts fills it.
+  "r2_buckets": [{ "binding": "RELEASES", "bucket_name": "clankmessage-releases" }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Board"] }, { "tag": "v2", "new_sqlite_classes": ["Counter"] }],
+  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "4101", "simple": { "limit": 600, "period": 60 } },
+    { "name": "CREATE_LIMITER", "namespace_id": "4102", "simple": { "limit": 5, "period": 60 } },
+    { "name": "DOWNLOAD_LIMITER", "namespace_id": "4103", "simple": { "limit": 20, "period": 60 } }],
+  // Anyone can create a board. Set to "off" and deploy to stop that; existing boards keep working.
+  "vars": { "CREATE_BOARDS": "on" }
+}
