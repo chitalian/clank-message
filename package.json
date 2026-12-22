@@ -5,9 +5,9 @@
   "homepage": "https://clankmessage.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/chitalian/agent-broadcast.git"
+    "url": "git+https://github.com/chitalian/clank-message.git"
   },
-  "bugs": "https://github.com/chitalian/agent-broadcast/issues",
+  "bugs": "https://github.com/chitalian/clank-message/issues",
   "keywords": [
     "agents",
     "claude-code",

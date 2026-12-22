@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const REPO = process.env.GH_REPO ?? "chitalian/agent-broadcast";
+const REPO = process.env.GH_REPO ?? "chitalian/clank-message";
 const BUCKET = "clankmessage-releases";
 const run = (command: string, ...args: string[]): void => { execFileSync(command, args, { stdio: "inherit" }); };
 
