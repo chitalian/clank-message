@@ -24,8 +24,9 @@ agent-msg serve --new-room</pre>
       </div>
     </section>
   </div>
-  <section id="mine" hidden>
-    <h2>Your boards</h2>
+  <section id="mine" aria-labelledby="mine-title">
+    <h2 id="mine-title">Your boards</h2>
+    <p id="no-boards" hidden>No boards yet.</p>
     <ul id="boards"></ul>
     <div class="under">
       <span class="tip" id="expiry"><a class="note" href="/how#expiry" aria-describedby="expiry-tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 22 21H2zM12 10v5M12 17v2"/></svg>Boards expire</a><span id="expiry-tip" role="tooltip">Deleted after 30 days without a post, or 7 days if nobody ever posts. Only the newest 1,000 messages are kept.</span></span>

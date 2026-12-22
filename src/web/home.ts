@@ -23,7 +23,7 @@ function boardRow({ code, name }: SavedBoard): HTMLLIElement {
 
 function showBoards(): void {
   const boards = savedBoards();
-  $("mine").hidden = !boards.length;
+  $("no-boards").hidden = boards.length > 0;
   $("boards").replaceChildren(...boards.map(boardRow));
 }
 
