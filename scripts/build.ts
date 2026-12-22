@@ -1,30 +1,27 @@
-// Builds the web page, then the single-file CLI (MCP server and local server included, with the page
-// packed inside). The Worker serves dist/public; the CLI is dist/agent-msg.mjs, and goes to R2.
+// Builds the website with Vite, then the single-file CLI (MCP server and local server included, with the
+// site packed inside). The Worker serves dist/public; the CLI is dist/agent-msg.mjs, and goes to R2.
 import { build } from "esbuild";
-import { chmod, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { PAGES, render } from "../src/pages/layout.ts";
+import { chmod, readdir, readFile, rm } from "node:fs/promises";
+import { extname, join } from "node:path";
+import { build as buildSite } from "vite";
 
 const OUT = "dist/public";
 const CLI = "dist/agent-msg.mjs";
 const { version } = JSON.parse(await readFile("package.json", "utf8")) as { version: string };
 await rm("dist", { recursive: true, force: true });
-await mkdir(OUT, { recursive: true });
-await cp("public", OUT, { recursive: true });
-await Promise.all([
-  ...PAGES.map(async (page) => writeFile(`${OUT}/${page.file}.html`, await render(page))),
-  build({ entryPoints: { app: "src/web/main.ts", metrics: "src/web/metrics.ts" }, outdir: OUT, bundle: true, format: "esm", target: "es2023", minify: true }),
-]);
+await buildSite({ configFile: "vite.config.ts", logLevel: "warn" });
 
 // What `agent-msg serve` can serve. Metrics are only for the hosted site.
-const HTML = "text/html; charset=utf-8";
-const packed: [path: string, file: string, type: string][] = [
-  ...PAGES.filter((p) => p.file !== "metrics").map((p): [string, string, string] => [p.file === "index" ? "/" : `/${p.file}`, `${p.file}.html`, HTML]),
-  ["/app.js", "app.js", "text/javascript; charset=utf-8"],
-  ["/style.css", "style.css", "text/css; charset=utf-8"],
-  ["/icon.svg", "icon.svg", "image/svg+xml"],
-  ["/install.sh", "install.sh", "text/plain; charset=utf-8"],
-];
-const site = Object.fromEntries(await Promise.all(packed.map(async ([path, file, type]) => [path, { type, text: await readFile(`${OUT}/${file}`, "utf8") }] as const)));
+const TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml", ".sh": "text/plain; charset=utf-8",
+};
+const site: Record<string, { type: string; text: string }> = {};
+for (const file of await readdir(OUT, { recursive: true })) {
+  const type = TYPES[extname(file)];
+  if (!type || /(^|\/)metrics\b/.test(file)) continue;
+  site[file === "index.html" ? "/" : `/${file.replace(/\.html$/, "")}`] = { type, text: await readFile(join(OUT, file), "utf8") };
+}
 
 await build({
   entryPoints: ["src/cli/main.ts"], outfile: CLI, bundle: true, platform: "node", format: "esm", target: "node22",

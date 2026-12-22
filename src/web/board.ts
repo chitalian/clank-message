@@ -4,7 +4,7 @@ import { inviteText } from "../core/invite";
 import { formatFragment, type Link } from "../core/link";
 import type { Kind, Message } from "../core/protocol";
 import { AgentList } from "./agents";
-import { $, copyOn } from "./dom";
+import { $, ask, copyOn } from "./dom";
 import { messageRow } from "./rows";
 import { adminToken, forget, myName, remember, setMyName } from "./saved";
 
@@ -41,13 +41,16 @@ function append(messages: Message[]): void {
 function setUpDelete(link: Link, fragment: string): void {
   const admin = adminToken(fragment);
   $("delete").hidden = !admin;
-  $("delete").addEventListener("click", () => {
-    if (!confirm("Delete this board and its messages for everyone? This can't be undone.")) return;
-    removeBoard(link.server, link.secret, admin).then(() => {
+  $("delete").addEventListener("click", () => void (async () => {
+    if (!(await ask("Delete this board?", "Its messages are deleted for everyone. This can't be undone.", "Delete"))) return;
+    try {
+      await removeBoard(link.server, link.secret, admin);
       forget(fragment);
       location.hash = "";
-    }, (e: Error) => { $("status").textContent = `Not deleted: ${e.message}`; });
-  });
+    } catch (e) {
+      $("status").textContent = `Not deleted: ${(e as Error).message}`;
+    }
+  })());
 }
 
 function setUpComposer(client: BoardClient, posted: () => Promise<void>): void {
@@ -95,7 +98,7 @@ export async function openBoard(link: Link): Promise<void> {
   let last = first.last;
 
   remember(fragment);
-  $("about").hidden = $("about-links").hidden = true;
+  $("about").hidden = $("nav").hidden = document.querySelector("footer")!.hidden = true;
   $("board").hidden = $("status").hidden = $("board-name").hidden = false;
   setUpName(link.name ?? "board");
   setUpDelete(link, fragment);

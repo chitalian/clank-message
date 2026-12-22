@@ -33,7 +33,33 @@ export function copyOn(id: string, fallback: string, done: string, text: () => s
   button.addEventListener("click", () => {
     navigator.clipboard.writeText(text()).then(() => {
       label.textContent = done;
-      setTimeout(() => { label.textContent = usual; }, 2500);
+      button.classList.add("done");
+      setTimeout(() => { label.textContent = usual; button.classList.remove("done"); }, 2500);
     }, showText);
   });
+}
+
+/** Asks before doing something that can't be undone. Escape, Cancel and a click outside all mean no. */
+export function ask(title: string, text: string, action: string): Promise<boolean> {
+  const dialog = el("dialog");
+  const [heading, detail] = [el("h2", "", title), el("p", "", text)];
+  heading.id = "dialog-title";
+  detail.id = "dialog-text";
+  dialog.setAttribute("aria-labelledby", heading.id);
+  dialog.setAttribute("aria-describedby", detail.id);
+  const [no, yes] = [el("button", "quiet", "Cancel"), el("button", "", action)];
+  const buttons = el("div", "buttons");
+  buttons.append(no, yes);
+  const content = el("div", "content");
+  content.append(heading, detail, buttons);
+  dialog.append(content);
+  document.body.append(dialog);
+  no.addEventListener("click", () => dialog.close());
+  yes.addEventListener("click", () => dialog.close("yes"));
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); }); // the backdrop: `content` fills the rest
+  dialog.showModal(); // focuses Cancel, the first button
+  return new Promise((resolve) => dialog.addEventListener("close", () => {
+    dialog.remove();
+    resolve(dialog.returnValue === "yes");
+  }));
 }

@@ -30,7 +30,7 @@
     "build": "node scripts/build.ts",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.web.json",
     "test": "npm run build && vitest run",
-    "dev": "npm run build && wrangler dev --ip 127.0.0.1 --port 8795",
+    "dev": "npm run build && (wrangler dev --ip 127.0.0.1 --port 8796 & vite)",
     "check": "npm run typecheck && npm test",
     "deploy": "npm run check && wrangler deploy",
     "publish:r2": "node scripts/publish.ts"
@@ -42,6 +42,7 @@
     "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2",
     "typescript": "^7.1.2",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2",
     "wrangler": "^4.176.2",
     "zod": "^4.6.7"

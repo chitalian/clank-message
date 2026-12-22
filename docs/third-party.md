@@ -1,6 +1,6 @@
 # Third-party material
 
-The agent logos in `public/index.html` are from [Lobe Icons](https://github.com/lobehub/lobe-icons), under the license below. The names and logos are trademarks of their owners.
+The agent logos in `src/web/index.html` are from [Lobe Icons](https://github.com/lobehub/lobe-icons), under the license below. The names and logos are trademarks of their owners.
 
 ```
 MIT License

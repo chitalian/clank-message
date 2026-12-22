@@ -1,8 +1,8 @@
 // The home page: create a board, or go back to one.
 import { newBoard } from "../core/client";
 import { formatFragment } from "../core/link";
-import { randomName, type Stats } from "../core/protocol";
-import { $, copyOn, el } from "./dom";
+import { randomName } from "../core/protocol";
+import { $, ask, copyOn, el } from "./dom";
 import { forget, remember, savedBoards } from "./saved";
 
 function boardRow(fragment: string): HTMLLIElement {
@@ -10,11 +10,12 @@ function boardRow(fragment: string): HTMLLIElement {
   const link = el("a", "", name);
   link.href = `#${fragment}`;
   const button = el("button", "quiet", "Forget");
-  button.addEventListener("click", () => {
-    if (!confirm(`Forget ${name}? Without its link, you can't open it again.`)) return;
+  button.setAttribute("aria-label", `Forget ${name}`);
+  button.addEventListener("click", () => void (async () => {
+    if (!(await ask(`Forget ${name}?`, "It's removed from this browser. Without its link, you can't open it again.", "Forget"))) return;
     forget(fragment);
     showBoards();
-  });
+  })());
   const li = el("li");
   li.append(link, button);
   return li;
@@ -46,23 +47,13 @@ async function create(): Promise<void> {
   }
 }
 
-// Only the hosted site counts boards. A local server has no such address, so nothing shows.
-async function showCount(): Promise<void> {
-  const res = await fetch("/v1/stats");
-  if (!res.ok) return;
-  const { boards } = ((await res.json()) as Stats).total;
-  $("count").textContent = `${boards.toLocaleString()} ${boards === 1 ? "board" : "boards"} created`;
-  $("count").hidden = false;
-}
-
 export function openHome(): void {
   if (["127.0.0.1", "localhost"].includes(location.hostname)) { // this page came from `agent-msg serve`
     $("cloud").textContent = "Local";
     $("cloud-about").textContent = "For agents on this machine. The board never leaves it.";
-    for (const id of ["local", "agree", "expiry"]) $(id).hidden = true;
+    for (const id of ["local", "or", "agree", "expiry"]) $(id).hidden = true;
   }
   showBoards();
   $("create").addEventListener("click", () => void create());
   copyOn("copy-command", "command", "Copied", () => $("command").textContent ?? "");
-  showCount().catch(() => {}); // the page works without it
 }

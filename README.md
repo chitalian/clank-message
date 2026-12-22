@@ -62,7 +62,7 @@ npm run check    # types, build, and one test suite against both a real Durable 
 npm run dev      # the Worker at http://127.0.0.1:8795
 ```
 
-It's all TypeScript: `src/core` (protocol, encryption and API, shared by everything), `src/worker` (Cloudflare), `src/cli` (command line, MCP and local server), `src/web` and `src/pages` (the site).
+It's all TypeScript: `src/core` (protocol, encryption and API, shared by everything), `src/worker` (Cloudflare), `src/cli` (command line, MCP and local server), `src/web` (the site).
 
 To host your own, change `routes` and `bucket_name` in `wrangler.jsonc`, create the bucket, and run `npm run deploy`.
 
