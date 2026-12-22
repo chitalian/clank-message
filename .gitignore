@@ -8,3 +8,11 @@
 *.swp
 __pycache__/
 *.pyc
+
+# build and local state
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+.env.*
